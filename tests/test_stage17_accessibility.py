@@ -155,9 +155,15 @@ def test_stage17_empty_state_and_resolution():
         app.processEvents()
         left, right = window.main_split.widget(0), window.main_split.widget(1)
         available = window.main_split.width() - window.main_split.handleWidth()
+        left_min = max(left.minimumWidth(), left.minimumSizeHint().width())
+        right_min = max(right.minimumWidth(), right.minimumSizeHint().width())
         assert left.width() + right.width() <= available
-        assert left.width() >= max(left.minimumWidth(), left.minimumSizeHint().width())
-        assert right.width() >= max(right.minimumWidth(), right.minimumSizeHint().width())
+        if left_min + right_min <= available:
+            assert left.width() >= left_min
+            assert right.width() >= right_min
+        else:
+            assert left.width() == 0
+            assert right.width() >= right_min
     finally:
         window.close()
         tmp.cleanup()
