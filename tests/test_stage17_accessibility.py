@@ -149,6 +149,7 @@ def test_stage17_empty_state_and_resolution():
                 assert not hardware.geometry().intersects(inspector.geometry())
 
         window.resize(1600, 900)
+        QTest.qWait(20)
         app.processEvents()
         window.navigate_student_area("OMT / MML")
         app.processEvents()
