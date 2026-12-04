@@ -1320,7 +1320,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        self._layout_main_split()
+        QTimer.singleShot(0, self._layout_main_split)
 
     def _refresh_current_view(self):
         if self.current_view=="learning_home":
