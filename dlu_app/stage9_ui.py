@@ -12,6 +12,7 @@ AREA_ALIASES = {
     "COMMANDS": {"COMMAND FILES", "Command Files"},
     "COMMS LAB": {"COMMS LAB", "Communications"},
     "SCENARIOS": {"SCENARIOS", "Scenarios"},
+    "INSTRUCTOR": {"Instructor"},
 }
 
 

@@ -81,8 +81,8 @@ def _update_context(window: QWidget, label: str | None = None) -> None:
     area = _area_for_label(label)
     hint = window.findChild(QLabel, "Stage8NavHint")
     if hint is not None:
-        hint.setText(f"YOU ARE HERE · {area.label.upper()}  |  NEXT · {area.next_step}")
-        hint.setToolTip(f"{area.purpose}. {area.next_step}")
+        hint.setText(f"AREA · {area.label.upper()}")
+        hint.setToolTip(f"{area.purpose}. NEXT · {area.next_step}")
         hint.setAccessibleName("Academic workflow guidance")
         if hasattr(hint, "setAccessibleDescription"):
             hint.setAccessibleDescription(

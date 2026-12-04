@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QGridLayout
 
 from dlu_app.db import Database
 from dlu_app.mml import MmlEngine
@@ -38,6 +38,22 @@ def test_stage16_builds_instructor_catalog():
         assert widget.scenario_combo.currentData() == "aleppo-8-line"
         assert not widget.answers_revealed
         assert not widget._projector_mode
+        widget.close()
+    finally:
+        window.close()
+
+
+def test_stage16_controls_wrap_to_fit_narrow_workspaces():
+    _app()
+    window = DummyWindow()
+    try:
+        widget = Stage16InstructorWidget(window)
+        layout = widget.controls.layout()
+        assert isinstance(layout, QGridLayout)
+        assert widget.scenario_combo.minimumWidth() <= 280
+        run_row = layout.getItemPosition(layout.indexOf(widget.run_button))[0]
+        reset_row = layout.getItemPosition(layout.indexOf(widget.reset_button))[0]
+        assert run_row != reset_row
         widget.close()
     finally:
         window.close()

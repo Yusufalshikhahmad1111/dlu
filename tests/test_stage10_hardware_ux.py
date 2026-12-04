@@ -58,7 +58,8 @@ def test_stage10_hardware_workspace_has_split_inspector(tmp_path: Path):
     try:
         assert isinstance(window.hardware_splitter, QSplitter)
         assert window.hardware_inspector.isHidden() is False
-        assert window.hardware.minimumWidth() >= 500
+        assert window.hardware.minimumWidth() >= 360
+        assert window.hardware_inspector.minimumWidth() >= 245
     finally:
         window.close()
 
