@@ -42,7 +42,9 @@ def test_stage19_context_and_next_step_follow_each_workspace():
                 assert snapshot["area"] == semantic_label
                 assert snapshot["next_step"]
                 assert window.breadcrumb.text() == breadcrumb
-                assert "NEXT ·" in window.findChild(type(window.breadcrumb), "Stage8NavHint").text()
+                hint = window.findChild(type(window.breadcrumb), "Stage8NavHint")
+                assert hint.text() == f"AREA · {semantic_label.upper()}"
+                assert snapshot["next_step"] in hint.toolTip()
                 assert window.feature_tabs.tabToolTip(index)
                 assert window.feature_tabs.widget(index).accessibleName()
         finally:

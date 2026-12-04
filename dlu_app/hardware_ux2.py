@@ -33,7 +33,7 @@ class HardwareInspectorPanel(QFrame):
         self.current_kind = "exchange"
         self.current_data: Any = None
         self.setObjectName("HardwareInspector")
-        self.setMinimumWidth(290)
+        self.setMinimumWidth(245)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)

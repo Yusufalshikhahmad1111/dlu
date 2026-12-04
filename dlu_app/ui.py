@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QGraphicsRectItem,
     QGraphicsScene,
     QGraphicsView,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -136,6 +137,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         self.history: list[str] = []
         self.history_index = 0
         self.current_view = "home"
+        self.active_workspace = "hardware"
         self.mode = "physical"
         self._restart_after_restore = False
         self.selected_eqn: str | None = None
@@ -216,7 +218,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         main.addWidget(self.syp)
 
         split = QSplitter(Qt.Horizontal)
-        split.setChildrenCollapsible(False)
+        split.setChildrenCollapsible(True)
         self.main_split = split
         main.addWidget(split, 1)
 
@@ -271,34 +273,36 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
 
         navigator = QFrame()
         navigator.setObjectName("Navigator")
-        nav = QHBoxLayout(navigator)
+        nav = QGridLayout(navigator)
         nav.setContentsMargins(10, 8, 10, 8)
-        nav.setSpacing(7)
+        nav.setHorizontalSpacing(7)
+        nav.setVerticalSpacing(5)
 
         nav_title = QLabel("PATH")
         nav_title.setObjectName("NavigatorTitle")
-        nav.addWidget(nav_title)
+        nav.addWidget(nav_title, 0, 0)
 
         self.nav_dlu_combo = QComboBox()
         for row in self.db.list_dlus():
             self.nav_dlu_combo.addItem(str(row["dlu_id"]))
         self.nav_dlu_combo.setToolTip("Choose DLU")
-        nav.addWidget(QLabel("DLU"))
-        nav.addWidget(self.nav_dlu_combo)
+        nav.addWidget(QLabel("DLU"), 0, 1)
+        nav.addWidget(self.nav_dlu_combo, 0, 2)
 
-        nav.addWidget(QLabel("SHELF"))
+        nav.addWidget(QLabel("SHELF"), 0, 3)
         self.nav_shelf_combo = QComboBox()
         self.nav_shelf_combo.addItems([str(i) for i in range(8)])
-        nav.addWidget(self.nav_shelf_combo)
+        nav.addWidget(self.nav_shelf_combo, 0, 4)
 
-        nav.addWidget(QLabel("MODULE"))
+        nav.addWidget(QLabel("MODULE"), 1, 0)
         self.nav_module_combo = QComboBox()
-        nav.addWidget(self.nav_module_combo, 1)
+        nav.addWidget(self.nav_module_combo, 1, 1, 1, 2)
+        nav.setColumnStretch(1, 1)
+        nav.setColumnStretch(2, 1)
 
         self.open_module_btn = QPushButton("OPEN MODULE")
         self.open_module_btn.setObjectName("OpenModuleButton")
         self.open_module_btn.clicked.connect(self.open_selected_module)
-        nav.addWidget(self.open_module_btn)
 
         self.nav_dlu_combo.currentTextChanged.connect(
             lambda _: self.refresh_nav_modules()
@@ -318,41 +322,42 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         nav_module_action = nav_menu.addAction("Open Module")
         nav_module_action.triggered.connect(self.open_selected_module)
         self.nav_menu_btn.setMenu(nav_menu)
-        nav.addWidget(self.nav_menu_btn)
+        nav.addWidget(self.nav_menu_btn, 1, 4)
+        nav.addWidget(self.open_module_btn, 1, 3)
 
         ll.addWidget(navigator)
         self.refresh_nav_modules()
 
         scenarios = QFrame()
         scenarios.setObjectName("ScenarioBar")
-        scenario_layout = QHBoxLayout(scenarios)
+        scenario_layout = QGridLayout(scenarios)
         scenario_layout.setContentsMargins(10, 8, 10, 8)
-        scenario_layout.setSpacing(8)
+        scenario_layout.setHorizontalSpacing(8)
+        scenario_layout.setVerticalSpacing(5)
 
         scenario_title = QLabel("LAB ACTIONS")
         scenario_title.setObjectName("ScenarioTitle")
-        scenario_layout.addWidget(scenario_title)
+        scenario_layout.addWidget(scenario_title, 0, 0)
 
         self.eight_line_btn = QPushButton("8-LINE LAB")
         self.eight_line_btn.setObjectName("PrimaryScenario")
         self.eight_line_btn.clicked.connect(self.run_8_line)
         self.eight_line_btn.setToolTip("Create eight subscriber lines on an SLMA8")
-        scenario_layout.addWidget(self.eight_line_btn)
+        scenario_layout.addWidget(self.eight_line_btn, 0, 1)
 
         self.cmrl_btn = QPushButton("CMRL LAB")
         self.cmrl_btn.setObjectName("PrimaryScenario")
         self.cmrl_btn.clicked.connect(self.run_cmrl)
         self.cmrl_btn.setToolTip("Demonstrate the six-port CMRL capacity guard")
-        scenario_layout.addWidget(self.cmrl_btn)
+        scenario_layout.addWidget(self.cmrl_btn, 0, 2)
 
         self.maintenance_btn = QPushButton("MAINTENANCE")
         self.maintenance_btn.clicked.connect(self.run_maintenance_demo)
-        scenario_layout.addWidget(self.maintenance_btn)
+        scenario_layout.addWidget(self.maintenance_btn, 1, 0)
 
         self.inspect_btn = QPushButton("INSPECT")
         self.inspect_btn.clicked.connect(self.run_inspect)
-        scenario_layout.addWidget(self.inspect_btn)
-        scenario_layout.addStretch()
+        scenario_layout.addWidget(self.inspect_btn, 1, 1)
         ll.addWidget(scenarios)
 
         self.hardware = HardwareView()
@@ -364,6 +369,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
             "yellow=MBL · red=fault · blue=test | "
             "Ports: gray=unassigned · green=idle · red=busy · yellow=blocked"
         )
+        self.legend.setWordWrap(True)
         self.legend.setObjectName("Legend")
         ll.addWidget(self.legend)
         split.addWidget(left)
@@ -399,30 +405,31 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
 
         command_examples = QFrame()
         command_examples.setObjectName("CommandDock")
-        examples_layout = QHBoxLayout(command_examples)
+        examples_layout = QGridLayout(command_examples)
         examples_layout.setContentsMargins(8, 6, 8, 6)
-        examples_layout.setSpacing(6)
-        examples_layout.addWidget(QLabel("QUICK RUN"))
+        examples_layout.setHorizontalSpacing(6)
+        examples_layout.setVerticalSpacing(4)
+        examples_layout.addWidget(QLabel("QUICK RUN"), 0, 0)
         self.quick_run_buttons = {}
-        for label, command in (
+        for index, (label, command) in enumerate((
             ("HELP", "> help;"),
             ("DLU STATUS", "> stat dlu: dlu=50;"),
             ("MODULE 50-0-15", "> disp dlumod: dlu=50, shelf=0, module=15;"),
             ("PORT 50-0-15-0", "> statport: eqn=50-0-15-0;"),
-        ):
+        )):
             button = QPushButton(label)
             button.setAutoDefault(False)
             button.clicked.connect(
                 lambda _checked=False, value=command: self.set_command_text(value)
             )
-            examples_layout.addWidget(button)
+            row, column = divmod(index + 1, 3)
+            examples_layout.addWidget(button, row, column)
             self.quick_run_buttons[label] = button
         clear_button = QPushButton("CLEAR")
         clear_button.setObjectName("ClearTerminalButton")
         clear_button.clicked.connect(lambda: self.terminal.clear())
-        examples_layout.addWidget(clear_button)
+        examples_layout.addWidget(clear_button, 1, 2)
         self.quick_run_buttons["CLEAR"] = clear_button
-        examples_layout.addStretch(1)
         olt.addWidget(command_examples)
 
         self.terminal = QTextEdit()
@@ -506,9 +513,11 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         self.event_log.setObjectName("Terminal")
         info_layout.addWidget(self.event_log)
 
-        buttons = QHBoxLayout()
+        buttons = QGridLayout()
+        buttons.setHorizontalSpacing(6)
+        buttons.setVerticalSpacing(4)
         self.info_action_buttons = {}
-        for label, handler in (
+        for index, (label, handler) in enumerate((
             ("COPY MML", self.copy_selected_mml),
             ("REFERENCE", self.open_selected_reference),
             ("FAULT", self.inject_selected_fault),
@@ -516,10 +525,10 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
             ("REMOVE", self.remove_selected_card),
             ("INSTALL", self.install_selected_card),
             ("ACTIVATE", self.activate_selected_card),
-        ):
+        )):
             b = QPushButton(label)
             b.clicked.connect(handler)
-            buttons.addWidget(b)
+            buttons.addWidget(b, index // 4, index % 4)
             self.info_action_buttons[label] = b
         info_layout.addLayout(buttons)
         info_tab.setLayout(info_layout)
@@ -528,7 +537,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
 
         split.addWidget(right)
         split.setSizes([1060, 500])
-        self.learning_home.setMinimumWidth(560)
+        self.learning_home.setMinimumWidth(460)
 
         self.nav_dlu_combo.currentTextChanged.connect(
             lambda _: self.sync_header_dlu()
@@ -1170,6 +1179,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
             "COMMANDS": {"COMMANDS", "COMMAND FILES", "Command Files"},
             "COMMS LAB": {"COMMS LAB", "Communications"},
             "SCENARIOS": {"SCENARIOS", "Scenarios"},
+            "INSTRUCTOR": {"Instructor"},
             "HARDWARE": {"HARDWARE", "Hardware"},
         }
         targets = aliases.get(area, set())
@@ -1231,6 +1241,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
 
     def show_learning_home(self):
         self.current_view = "learning_home"
+        self.active_workspace = "learning_home"
         self.back_btn.setEnabled(False)
         self.breadcrumb.setText("LEARNING HOME")
         self.workspace_left.hide()
@@ -1238,7 +1249,7 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         if not self.student_navigation.visited_areas:
             self.student_navigation.current_context = "Learning Home"
         if hasattr(self, "main_split"):
-            self.main_split.setSizes([0, max(1, self.main_split.width())])
+            self._layout_main_split()
         self.student_navigation.visit("HOME", "Learning Home · choose your next step")
         self._refresh_learning_home()
         self.refresh_status()
@@ -1255,10 +1266,11 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
             return
 
         self.workspace_left.show()
+        self.active_workspace = (
+            "hardware" if area == "HARDWARE" else "feature"
+        )
         if hasattr(self, "main_split"):
-            total = max(1, self.main_split.width())
-            left_size = max(700, int(total * 0.68))
-            self.main_split.setSizes([left_size, max(1, total - left_size)])
+            self._layout_main_split()
 
         if area == "HARDWARE":
             self.show_hardware_home()
@@ -1275,6 +1287,40 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         if home is not None:
             home.setChecked(False)
         self._refresh_learning_home()
+
+    def _layout_main_split(self) -> None:
+        if not hasattr(self, "main_split"):
+            return
+        available = max(
+            1, self.main_split.width() - self.main_split.handleWidth()
+        )
+        left_min = max(
+            self.workspace_left.minimumWidth(),
+            self.workspace_left.minimumSizeHint().width(),
+        )
+        right_min = max(
+            self.feature_tabs.minimumWidth(),
+            self.feature_tabs.minimumSizeHint().width(),
+        )
+        if self.active_workspace == "learning_home":
+            sizes = [0, available]
+        elif left_min + right_min > available:
+            sizes = (
+                [available, 0]
+                if self.active_workspace == "hardware"
+                else [0, available]
+            )
+        else:
+            left_size = max(
+                left_min,
+                min(int(available * 0.56), available - right_min),
+            )
+            sizes = [left_size, available - left_size]
+        self.main_split.setSizes(sizes)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._layout_main_split()
 
     def _refresh_current_view(self):
         if self.current_view=="learning_home":

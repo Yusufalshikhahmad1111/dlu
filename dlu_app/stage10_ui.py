@@ -295,7 +295,7 @@ def apply_stage10_ui(window: QWidget, mode: str = "morning") -> None:
     splitter.setChildrenCollapsible(False)
 
     hardware.setParent(splitter)
-    hardware.setMinimumWidth(500)
+    hardware.setMinimumWidth(360)
     inspector = HardwareInspectorPanel(
         window.db,
         on_open=lambda kind, data: _open_inspector_target(window, kind, data),

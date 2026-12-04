@@ -102,9 +102,61 @@ def test_stage17_empty_state_and_resolution():
 
         assert window.minimumWidth() <= 1180
         assert window.minimumHeight() <= 680
+        assert window.legend.wordWrap()
         window.resize(1280, 720)
         app.processEvents()
+        window.navigate_student_area("OMT / MML")
+        app.processEvents()
         assert window.width() <= 1280 and window.height() <= 720
+
+        for index in range(window.feature_tabs.count()):
+            if window.feature_tabs.widget(index) is window.learning_home:
+                continue
+            window.feature_tabs.setCurrentIndex(index)
+            app.processEvents()
+
+            left, right = window.main_split.widget(0), window.main_split.widget(1)
+            available = window.main_split.width() - window.main_split.handleWidth()
+            left_min = max(left.minimumWidth(), left.minimumSizeHint().width())
+            right_min = max(right.minimumWidth(), right.minimumSizeHint().width())
+            label = window.feature_tabs.tabText(index)
+            if left_min + right_min > available:
+                if label == "Hardware":
+                    assert left.width() >= left_min
+                    assert right.width() < right_min
+                else:
+                    assert right.width() >= right_min
+                    assert left.width() < left_min
+            else:
+                assert left.width() >= left_min
+                assert right.width() >= right_min
+            assert not left.geometry().intersects(right.geometry())
+            assert left.geometry().right() < window.main_split.width()
+            assert right.geometry().right() < window.main_split.width()
+
+            if left.width():
+                hardware_splitter = window.hardware_splitter
+                hardware, inspector = (
+                    hardware_splitter.widget(0),
+                    hardware_splitter.widget(1),
+                )
+                inner_available = (
+                    hardware_splitter.width() - hardware_splitter.handleWidth()
+                )
+                assert hardware.width() >= hardware.minimumWidth()
+                assert inspector.width() >= inspector.minimumWidth()
+                assert hardware.width() + inspector.width() <= inner_available
+                assert not hardware.geometry().intersects(inspector.geometry())
+
+        window.resize(1600, 900)
+        app.processEvents()
+        window.navigate_student_area("OMT / MML")
+        app.processEvents()
+        left, right = window.main_split.widget(0), window.main_split.widget(1)
+        available = window.main_split.width() - window.main_split.handleWidth()
+        assert left.width() + right.width() <= available
+        assert left.width() >= max(left.minimumWidth(), left.minimumSizeHint().width())
+        assert right.width() >= max(right.minimumWidth(), right.minimumSizeHint().width())
     finally:
         window.close()
         tmp.cleanup()
