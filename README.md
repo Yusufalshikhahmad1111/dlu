@@ -238,3 +238,14 @@ Stage 17:
 - Windows visual QA: PASS; onefile package: PASS; packaged smoke-test: PASS; packaged version: `DLU Lab 2.0.0`.
 - Release artifacts: `DLU-Lab-2.0.0-Windows`, `DLU-Lab-2.0.0-Screenshots`, `DLU-Lab-2.0.0-Build-Screenshots`.
 - Main CI Run #732: PASS — 148 passed, 1 intentional Linux platform skip; the skipped Stage 8 theme-toggle interaction remains covered by the Windows Stage 20 regression shard.
+
+---
+
+## Copyright & Attribution
+
+© 2026 **Yusuf Al Shikh Ahmad**. All rights reserved for the original software, educational simulator implementation, UI, tests, documentation, and other original materials created for this repository.
+
+The project references **Siemens EWSD/DLU** terminology, hardware concepts, and documented technical material for educational purposes. Siemens, its trademarks, and any third-party source material remain the property of their respective owners. This repository does not claim ownership of those third-party names or materials.
+
+Unless a separate license is explicitly provided, permission to copy, modify, redistribute, or commercially use the author's original work is not granted by publication on GitHub alone.
+
