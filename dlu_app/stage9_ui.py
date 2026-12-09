@@ -44,7 +44,8 @@ def _add_home_button(window: QWidget, nav: QFrame) -> QPushButton:
 
 def _sync_active(window: QWidget, area: str) -> None:
     for button in window.findChildren(QPushButton, "Stage8NavButton"):
-        button.setChecked(button.text() == area)
+        aliases = AREA_ALIASES.get(button.text(), {button.text()})
+        button.setChecked(area in aliases)
     home = window.findChild(QPushButton, "Stage9HomeButton")
     if home is not None:
         home.setChecked(area == "HOME")
@@ -125,7 +126,7 @@ def apply_stage9_ui(window: QWidget, mode: str = "morning") -> None:
     )
     label = nav.findChild(QLabel, "Stage8NavTitle")
     if label is not None:
-        label.setText("LEARNING LAB")
+        label.setText("WORKSPACES")
     _sync_active(window, "HOME")
 
     tabs = _main_tabs(window)
@@ -143,13 +144,6 @@ def apply_stage9_ui(window: QWidget, mode: str = "morning") -> None:
                     return
         tabs.currentChanged.connect(on_tab_changed)
         window._stage9_tabs_hooked = True
-
-    if not getattr(window, "_stage9_nav_hooked", False):
-        for button in window.findChildren(QPushButton, "Stage8NavButton"):
-            button.clicked.connect(
-                lambda _checked=False, target=button.text(): window.navigate_student_area(target)
-            )
-        window._stage9_nav_hooked = True
 
     if hasattr(window, "show_learning_home"):
         window.show_learning_home()

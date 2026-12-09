@@ -116,13 +116,8 @@ QAbstractItemView:focus {{
 
 def _patch_focus_styles(window: QWidget, mode: str) -> None:
     css = _focus_css(mode)
-    targets = [window, *window.findChildren(QWidget)]
-    for widget in targets:
-        style = widget.styleSheet()
-        if not style:
-            continue
-        base = _strip_focus_block(style)
-        widget.setStyleSheet((base + "\n" + css).strip())
+    base = _strip_focus_block(window.styleSheet())
+    window.setStyleSheet((base + "\n" + css).strip())
 
 
 def _set_accessibility(widget: QWidget, name: str, tooltip: str | None = None, description: str | None = None) -> None:

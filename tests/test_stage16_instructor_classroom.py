@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PySide6.QtWidgets import QApplication, QGridLayout
+from PySide6.QtWidgets import QApplication, QGridLayout, QScrollArea
 
 from dlu_app.db import Database
 from dlu_app.mml import MmlEngine
@@ -54,6 +54,36 @@ def test_stage16_controls_wrap_to_fit_narrow_workspaces():
         run_row = layout.getItemPosition(layout.indexOf(widget.run_button))[0]
         reset_row = layout.getItemPosition(layout.indexOf(widget.reset_button))[0]
         assert run_row != reset_row
+        widget.close()
+    finally:
+        window.close()
+
+
+def test_stage16_long_workspace_scrolls_without_overlapping_controls():
+    app = _app()
+    window = DummyWindow()
+    try:
+        widget = Stage16InstructorWidget(window)
+        widget.resize(1280, 720)
+        widget.show()
+        app.processEvents()
+
+        scroll = widget.findChild(QScrollArea, "InstructorWorkspaceScroll")
+        assert scroll is not None
+        assert scroll.verticalScrollBar().maximum() > 0
+
+        controls = [
+            widget.scenario_combo,
+            widget.run_button,
+            widget.guide_button,
+            widget.next_button,
+            widget.reset_button,
+            widget.reveal_toggle,
+            widget.projector_button,
+        ]
+        for index, control in enumerate(controls):
+            for other in controls[index + 1:]:
+                assert not control.geometry().intersects(other.geometry())
         widget.close()
     finally:
         window.close()

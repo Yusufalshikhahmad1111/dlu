@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
 from PySide6.QtTest import QTest
 
 from dlu_app.app_style import apply_application_style
@@ -69,17 +69,21 @@ def test_stage17_keyboard_accessibility_metadata():
 def test_stage17_focus_and_tab_order():
     app, window, tmp = build_window()
     try:
+        window.navigate_student_area("HARDWARE")
         window.physical_btn.setFocus()
         app.processEvents()
+        assert not window.physical_btn.isHidden()
         assert app.focusWidget() is window.physical_btn
         assert "DLU_STAGE17_FOCUS_BEGIN" in window.styleSheet()
-        assert "DLU_STAGE17_FOCUS_BEGIN" in window.instructor_mode.styleSheet()
+        assert "DLU_STAGE17_FOCUS_BEGIN" not in window.instructor_mode.styleSheet()
         window.focusNextChild()
         assert app.focusWidget() is window.logical_btn
 
         stage16 = window.instructor_mode
         window.feature_tabs.setCurrentWidget(stage16)
+        window.navigate_student_area("INSTRUCTOR")
         app.processEvents()
+        assert window.physical_btn.isHidden()
         stage16.scenario_combo.setFocus()
         app.processEvents()
         QTest.keyClick(stage16.scenario_combo, Qt.Key_Tab)
@@ -103,67 +107,67 @@ def test_stage17_empty_state_and_resolution():
         assert window.minimumWidth() <= 1180
         assert window.minimumHeight() <= 680
         assert window.legend.wordWrap()
-        window.resize(1280, 720)
         app.processEvents()
-        window.navigate_student_area("OMT / MML")
-        app.processEvents()
-        assert window.width() <= 1280 and window.height() <= 720
+        assert window.feature_tabs.tabBar().isHidden()
+        portal_buttons = {
+            button.text(): button
+            for button in window.findChildren(QPushButton, "Stage8NavButton")
+        }
+        assert "INSTRUCTOR" in portal_buttons
 
-        for index in range(window.feature_tabs.count()):
-            if window.feature_tabs.widget(index) is window.learning_home:
-                continue
-            window.feature_tabs.setCurrentIndex(index)
+        portals = (
+            ("HARDWARE", "Hardware"),
+            ("OMT / MML", "OMT / MML"),
+            ("CALLS", "CALLS"),
+            ("COMMANDS", "COMMAND FILES"),
+            ("COMMS LAB", "COMMS LAB"),
+            ("SCENARIOS", "SCENARIOS"),
+            ("INSTRUCTOR", "Instructor"),
+        )
+        for width, height in ((1280, 720), (1600, 900)):
+            window.resize(width, height)
+            QTest.qWait(20)
             app.processEvents()
+            assert window.width() <= width and window.height() <= height
 
-            left, right = window.main_split.widget(0), window.main_split.widget(1)
-            available = window.main_split.width() - window.main_split.handleWidth()
-            left_min = max(left.minimumWidth(), left.minimumSizeHint().width())
-            right_min = max(right.minimumWidth(), right.minimumSizeHint().width())
-            label = window.feature_tabs.tabText(index)
-            if left_min + right_min > available:
-                if label == "Hardware":
-                    assert left.width() >= left_min
-                    assert right.width() < right_min
+            for area, expected_tab in portals:
+                portal_buttons[area].click()
+                app.processEvents()
+                left, right = window.main_split.widget(0), window.main_split.widget(1)
+                assert window.feature_tabs.tabText(window.feature_tabs.currentIndex()) == expected_tab
+                assert not right.isHidden()
+                if area == "HARDWARE":
+                    assert window.active_workspace == "hardware"
+                    assert left.width() > 0 and right.width() >= 360
+                    assert window.feature_tabs.tabBar().isHidden()
+                    assert not window.physical_btn.isHidden()
+                    assert not window.logical_btn.isHidden()
+                    inspector_scroll = window.hardware_inspector.findChild(
+                        QScrollArea, "HardwareInspectorScroll"
+                    )
+                    assert inspector_scroll is not None
+                    assert inspector_scroll.horizontalScrollBar().maximum() == 0
+                    assert inspector_scroll.verticalScrollBar().maximum() > 0
+                elif area == "OMT / MML":
+                    guide_scroll = window.mml_ux2_scroll
+                    assert guide_scroll.horizontalScrollBar().maximum() == 0
                 else:
-                    assert right.width() >= right_min
-                    assert left.width() < left_min
-            else:
-                assert left.width() >= left_min
-                assert right.width() >= right_min
-            assert not left.geometry().intersects(right.geometry())
-            assert left.geometry().right() < window.main_split.width()
-            assert right.geometry().right() < window.main_split.width()
+                    assert window.active_workspace == "feature"
+                    assert left.width() == 0 and right.width() > 0
+                    assert window.physical_btn.isHidden()
+                    assert window.logical_btn.isHidden()
+                assert not left.geometry().intersects(right.geometry())
+                assert portal_buttons[area].isChecked()
 
-            if left.width():
-                hardware_splitter = window.hardware_splitter
-                hardware, inspector = (
-                    hardware_splitter.widget(0),
-                    hardware_splitter.widget(1),
-                )
-                inner_available = (
-                    hardware_splitter.width() - hardware_splitter.handleWidth()
-                )
-                assert hardware.width() >= hardware.minimumWidth()
-                assert inspector.width() >= inspector.minimumWidth()
-                assert hardware.width() + inspector.width() <= inner_available
-                assert not hardware.geometry().intersects(inspector.geometry())
-
-        window.resize(1600, 900)
-        QTest.qWait(20)
-        app.processEvents()
-        window.navigate_student_area("OMT / MML")
-        app.processEvents()
-        left, right = window.main_split.widget(0), window.main_split.widget(1)
-        available = window.main_split.width() - window.main_split.handleWidth()
-        left_min = max(left.minimumWidth(), left.minimumSizeHint().width())
-        right_min = max(right.minimumWidth(), right.minimumSizeHint().width())
-        assert left.width() + right.width() <= available
-        if left_min + right_min <= available:
-            assert left.width() >= left_min
-            assert right.width() >= right_min
-        else:
-            assert left.width() == 0
-            assert right.width() >= right_min
+            window.findChild(QPushButton, "Stage9HomeButton").click()
+            app.processEvents()
+            left, right = window.main_split.widget(0), window.main_split.widget(1)
+            assert window.active_workspace == "learning_home"
+            assert window.feature_tabs.currentWidget() is window.learning_home
+            assert left.width() == 0 and right.width() > 0
+            assert window.physical_btn.isHidden()
+            assert window.logical_btn.isHidden()
+            assert window.findChild(QPushButton, "Stage9HomeButton").isChecked()
     finally:
         window.close()
         tmp.cleanup()

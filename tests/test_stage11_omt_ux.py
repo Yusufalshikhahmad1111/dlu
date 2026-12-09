@@ -37,6 +37,8 @@ def test_stage11_creates_teaching_panel_and_splitter(tmp_path: Path):
     window = _window(tmp_path)
     try:
         assert hasattr(window, "mml_ux2_panel")
+        assert window.mml_ux2_scroll.widget() is window.mml_ux2_panel
+        assert window.mml_ux2_scroll.widgetResizable()
         assert isinstance(window.omt_splitter, QSplitter)
         assert window.mml_ux2_panel is not None
     finally:

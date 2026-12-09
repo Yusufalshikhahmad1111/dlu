@@ -14,6 +14,7 @@ NAV_TARGETS = {
     "COMMANDS": {"COMMAND FILES", "Command Files"},
     "COMMS LAB": {"COMMS LAB", "Communications"},
     "SCENARIOS": {"SCENARIOS", "Scenarios"},
+    "INSTRUCTOR": {"INSTRUCTOR", "Instructor"},
 }
 
 
@@ -52,7 +53,7 @@ def _build_navigation(window: QWidget) -> QFrame:
     layout.setContentsMargins(12, 7, 12, 7)
     layout.setSpacing(5)
 
-    lab_label = QLabel("LAB", nav)
+    lab_label = QLabel("WORKSPACES", nav)
     lab_label.setObjectName("Stage8NavTitle")
     layout.addWidget(lab_label)
 
@@ -64,15 +65,28 @@ def _build_navigation(window: QWidget) -> QFrame:
         button.setObjectName("Stage8NavButton")
         button.setCheckable(True)
         button.setAutoDefault(False)
+        button.setAccessibleName(f"Open {label.title()} workspace")
+        button.setToolTip(f"Open the {label.title()} workspace.")
         buttons.append(button)
         layout.addWidget(button)
 
         def activate(
             checked: bool = False,
+            label: str = label,
             aliases: set[str] = aliases,
             button: QPushButton = button,
         ):
-            if "hardware" in aliases and hasattr(window, "show_hardware_home"):
+            if hasattr(window, "navigate_student_area"):
+                target = next(
+                    (
+                        area
+                        for area, target_aliases in NAV_TARGETS.items()
+                        if label in target_aliases
+                    ),
+                    label,
+                )
+                window.navigate_student_area(target)
+            elif "hardware" in aliases and hasattr(window, "show_hardware_home"):
                 window.show_hardware_home()
             elif tabs is not None:
                 for index in range(tabs.count()):
@@ -314,6 +328,7 @@ def apply_stage8_ui(window: QWidget, mode: str = "morning") -> None:
                 replacements.get(tabs.tabText(index), tabs.tabText(index)),
             )
         tabs.setDocumentMode(True)
+        tabs.tabBar().hide()
 
     nav = _build_navigation(window)
     central = window.centralWidget()

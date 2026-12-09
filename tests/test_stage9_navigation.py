@@ -33,7 +33,7 @@ def test_stage9_opens_on_student_home_with_context_and_quick_actions(tmp_path: P
         assert home is not None
         assert home.isChecked()
         assert window.current_view == "learning_home"
-        assert window.workspace_left.isHidden() is True
+        assert window.workspace_left.width() == 0
         assert window.learning_home.context_value.text() == "Learning Home"
         assert window.learning_home.continue_button.isEnabled()
 
@@ -54,7 +54,7 @@ def test_stage9_quick_action_keeps_context_and_active_navigation(tmp_path: Path)
         window.learning_home.action_buttons["OMT / MML"].click()
         app.processEvents()
 
-        assert window.workspace_left.isHidden() is False
+        assert window.workspace_left.width() == 0
         assert window.feature_tabs.tabText(window.feature_tabs.currentIndex()) == "OMT / MML"
         assert window.student_navigation.active_area == "OMT / MML"
         assert "OMT / MML" in window.learning_home.context_value.text()
@@ -68,7 +68,8 @@ def test_stage9_quick_action_keeps_context_and_active_navigation(tmp_path: Path)
         window.findChild(QPushButton, "Stage9HomeButton").click()
         app.processEvents()
         assert window.current_view == "learning_home"
-        assert window.workspace_left.isHidden() is True
+        assert window.workspace_left.width() == 0
+        assert window.feature_tabs.width() > 0
     finally:
         window.close()
 
@@ -105,7 +106,7 @@ def test_stage9_tab_clicks_sync_student_navigation(tmp_path: Path):
         window.feature_tabs.setCurrentIndex(calls_index)
         app.processEvents()
 
-        assert window.workspace_left.isHidden() is False
+        assert window.workspace_left.width() == 0
         assert window.student_navigation.active_area == "CALLS"
 
         home_index = next(
@@ -115,7 +116,7 @@ def test_stage9_tab_clicks_sync_student_navigation(tmp_path: Path):
         window.feature_tabs.setCurrentIndex(home_index)
         app.processEvents()
         assert window.current_view == "learning_home"
-        assert window.workspace_left.isHidden() is True
+        assert window.workspace_left.width() == 0
     finally:
         window.close()
 

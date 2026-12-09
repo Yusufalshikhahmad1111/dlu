@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QMenu,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QTabWidget,
     QTableWidget,
@@ -536,6 +537,8 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         right.addTab(self.learning_home, "Learning Home")
 
         split.addWidget(right)
+        right.setMinimumWidth(360)
+        right.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Expanding)
         split.setSizes([1060, 500])
         self.learning_home.setMinimumWidth(460)
 
@@ -1242,10 +1245,15 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
     def show_learning_home(self):
         self.current_view = "learning_home"
         self.active_workspace = "learning_home"
+        self.physical_btn.hide()
+        self.logical_btn.hide()
         self.back_btn.setEnabled(False)
         self.breadcrumb.setText("LEARNING HOME")
-        self.workspace_left.hide()
-        self.feature_tabs.setCurrentWidget(self.learning_home)
+        self._stage9_tab_guard = True
+        try:
+            self.feature_tabs.setCurrentWidget(self.learning_home)
+        finally:
+            self._stage9_tab_guard = False
         if not self.student_navigation.visited_areas:
             self.student_navigation.current_context = "Learning Home"
         if hasattr(self, "main_split"):
@@ -1265,10 +1273,15 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
                 home.setChecked(True)
             return
 
-        self.workspace_left.show()
+        index = None if area == "HARDWARE" else self._student_tab_index(area)
+        if area != "HARDWARE" and index is None:
+            return
+
         self.active_workspace = (
             "hardware" if area == "HARDWARE" else "feature"
         )
+        self.physical_btn.setVisible(area == "HARDWARE")
+        self.logical_btn.setVisible(area == "HARDWARE")
         if hasattr(self, "main_split"):
             self._layout_main_split()
 
@@ -1276,10 +1289,11 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
             self.show_hardware_home()
             self.student_navigation.visit("HARDWARE", "HARDWARE · DLU Fleet")
         else:
-            index = self._student_tab_index(area)
-            if index is None:
-                return
-            self.feature_tabs.setCurrentIndex(index)
+            self._stage9_tab_guard = True
+            try:
+                self.feature_tabs.setCurrentIndex(index)
+            finally:
+                self._stage9_tab_guard = False
             self.student_navigation.visit(area, area)
         for button in self.findChildren(QPushButton, "Stage8NavButton"):
             button.setChecked(button.text() == area)
@@ -1294,28 +1308,29 @@ class DluSimulatorWindow(HardwareWorkspaceMixin, QMainWindow):
         available = max(
             1, self.main_split.width() - self.main_split.handleWidth()
         )
-        left_min = max(
-            self.workspace_left.minimumWidth(),
-            self.workspace_left.minimumSizeHint().width(),
-        )
-        right_min = max(
-            self.feature_tabs.minimumWidth(),
-            self.feature_tabs.minimumSizeHint().width(),
-        )
-        if self.active_workspace == "learning_home":
-            sizes = [0, available]
-        elif left_min + right_min > available:
-            sizes = (
-                [available, 0]
-                if self.active_workspace == "hardware"
-                else [0, available]
+        if self.active_workspace == "hardware":
+            hardware_index = self._student_tab_index("HARDWARE")
+            if hardware_index is not None:
+                self._stage9_tab_guard = True
+                try:
+                    self.feature_tabs.setCurrentIndex(hardware_index)
+                finally:
+                    self._stage9_tab_guard = False
+            left_min = max(
+                self.workspace_left.minimumWidth(),
+                self.workspace_left.minimumSizeHint().width(),
             )
+            right_min = self.feature_tabs.minimumWidth()
+            if left_min + right_min > available:
+                sizes = [available, 0]
+            else:
+                left_size = max(
+                    left_min,
+                    min(int(available * 0.62), available - right_min),
+                )
+                sizes = [left_size, available - left_size]
         else:
-            left_size = max(
-                left_min,
-                min(int(available * 0.56), available - right_min),
-            )
-            sizes = [left_size, available - left_size]
+            sizes = [0, available]
         self.main_split.setSizes(sizes)
 
     def resizeEvent(self, event) -> None:

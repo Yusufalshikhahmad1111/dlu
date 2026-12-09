@@ -11,6 +11,8 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -182,6 +184,8 @@ class MmlTeachingPanel(QFrame):
         self.window = window
         self.mode = normalize_mode(mode)
         self.setObjectName("MmlTeachingPanel")
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self._build()
         self.set_mode(self.mode)
         self.refresh_history()
@@ -197,6 +201,7 @@ class MmlTeachingPanel(QFrame):
 
         self.syntax_badge = QLabel("READY")
         self.syntax_badge.setObjectName("Stage11Badge")
+        self.syntax_badge.setWordWrap(True)
         root.addWidget(self.syntax_badge)
 
         self.explanation_title = QLabel("Command")
@@ -419,6 +424,12 @@ class Stage11Controller:
             raise RuntimeError("OMT/MML terminal is unavailable")
 
         panel = MmlTeachingPanel(self.window, self.mode, self.window.omt_tab)
+        panel_scroll = QScrollArea(self.window.omt_tab)
+        panel_scroll.setObjectName("MmlTeachingScroll")
+        panel_scroll.setWidgetResizable(True)
+        panel_scroll.setFrameShape(QFrame.NoFrame)
+        panel_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        panel_scroll.setWidget(panel)
         splitter = QSplitter(Qt.Horizontal, self.window.omt_tab)
         splitter.setObjectName("MmlUX2Splitter")
         splitter.setChildrenCollapsible(False)
@@ -426,7 +437,7 @@ class Stage11Controller:
         layout.removeWidget(terminal)
         terminal.setParent(splitter)
         splitter.addWidget(terminal)
-        splitter.addWidget(panel)
+        splitter.addWidget(panel_scroll)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
         splitter.setSizes([720, 320])
@@ -435,6 +446,7 @@ class Stage11Controller:
         panel.attach_editor(self.window.input)
         self.panel = panel
         self.window.mml_ux2_panel = panel
+        self.window.mml_ux2_scroll = panel_scroll
         self.window.omt_splitter = splitter
         self.window.stage11_controller = self
 

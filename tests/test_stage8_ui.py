@@ -47,6 +47,13 @@ def test_stage8_shell_applies_and_preserves_feature_tabs(tmp_path: Path):
             "SCENARIOS",
         ]
         assert "Hardware" in labels
+        assert tabs[0].tabBar().isHidden()
+        portal_buttons = {
+            button.text(): button
+            for button in window.findChildren(QPushButton, "Stage8NavButton")
+        }
+        assert "INSTRUCTOR" in portal_buttons
+        assert all(button.accessibleName() and button.toolTip() for button in portal_buttons.values())
     finally:
         window.close()
         app.processEvents()
@@ -70,7 +77,7 @@ def test_stage8_v2_theme_toggle_and_omt_command_execution(tmp_path: Path):
             button.text(): button
             for button in window.findChildren(QPushButton, "Stage8NavButton")
         }
-        assert set(("HARDWARE", "OMT / MML", "CALLS", "COMMANDS", "COMMS LAB", "SCENARIOS")) <= set(nav_buttons)
+        assert set(("HARDWARE", "OMT / MML", "CALLS", "COMMANDS", "COMMS LAB", "SCENARIOS", "INSTRUCTOR")) <= set(nav_buttons)
 
         nav_buttons["OMT / MML"].click()
         app.processEvents()

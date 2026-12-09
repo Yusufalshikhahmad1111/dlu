@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -35,7 +36,17 @@ class HardwareInspectorPanel(QFrame):
         self.setObjectName("HardwareInspector")
         self.setMinimumWidth(245)
 
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(self)
+        scroll.setObjectName("HardwareInspectorScroll")
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        content = QWidget()
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
+        root = QVBoxLayout(content)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(8)
 
@@ -135,7 +146,7 @@ class HardwareInspectorPanel(QFrame):
             }}
             QLabel#InspectorTitle {{
                 color: {tokens.text_primary};
-                font-size: 15pt;
+                font-size: 13pt;
                 font-weight: 900;
             }}
             QLabel#InspectorPath {{
